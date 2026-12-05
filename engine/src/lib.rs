@@ -1,6 +1,7 @@
 pub mod creature;
 pub mod genome;
 pub mod rng;
+pub mod simulation;
 pub mod world;
 
 use wasm_bindgen::prelude::*;
