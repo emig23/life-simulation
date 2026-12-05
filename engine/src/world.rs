@@ -22,6 +22,8 @@ pub struct WorldConfig {
     pub base_energy_cost: f64,
     pub trait_energy_cost: f64,
     pub wander_turn_rate: f64,
+    pub reproduction_energy: f64,
+    pub mutation_strength: f64,
 }
 
 impl Default for WorldConfig {
@@ -42,6 +44,8 @@ impl Default for WorldConfig {
             base_energy_cost: 2.0,
             trait_energy_cost: 4.0,
             wander_turn_rate: 2.0,
+            reproduction_energy: 120.0,
+            mutation_strength: 0.05,
         }
     }
 }
@@ -50,6 +54,15 @@ impl Default for WorldConfig {
 pub struct Food {
     pub x: f64,
     pub y: f64,
+}
+
+/// A child waiting to be added once every creature has taken its turn.
+struct Birth {
+    x: f64,
+    y: f64,
+    energy: f64,
+    genome: Genome,
+    generation: u32,
 }
 
 pub struct World {
@@ -86,15 +99,41 @@ impl World {
     pub fn step(&mut self, dt: f64) {
         self.spawn_food_over_time(dt);
 
+        let mut births = Vec::new();
         for creature in &mut self.creatures {
             steer(creature, &self.food, &self.config, &mut self.rng, dt);
             move_inside_bounds(creature, &self.config, dt);
             eat_touching_food(creature, &mut self.food, &self.config);
             creature.energy -= creature.energy_cost_per_second(&self.config) * dt;
+
+            if creature.energy >= self.config.reproduction_energy {
+                creature.energy /= 2.0;
+                births.push(Birth {
+                    x: creature.x,
+                    y: creature.y,
+                    energy: creature.energy,
+                    genome: creature
+                        .genome
+                        .mutated(&mut self.rng, self.config.mutation_strength),
+                    generation: creature.generation + 1,
+                });
+            }
         }
 
         self.creatures.retain(Creature::is_alive);
+        for birth in births {
+            self.add_child(birth);
+        }
         self.time += dt;
+    }
+
+    /// The highest generation among living creatures. Starting creatures are generation 0.
+    pub fn newest_generation(&self) -> u32 {
+        self.creatures
+            .iter()
+            .map(|creature| creature.generation)
+            .max()
+            .unwrap_or(0)
     }
 
     fn spawn_creature(&mut self, genome: Genome) {
@@ -106,9 +145,25 @@ impl World {
             heading: self.rng.range(0.0, TAU),
             energy: self.config.starting_energy,
             genome,
+            generation: 0,
         };
         self.next_creature_id += 1;
         self.creatures.push(creature);
+    }
+
+    fn add_child(&mut self, birth: Birth) {
+        let radius = self.config.base_radius * birth.genome.size;
+        let child = Creature {
+            id: self.next_creature_id,
+            x: birth.x.clamp(radius, self.config.width - radius),
+            y: birth.y.clamp(radius, self.config.height - radius),
+            heading: self.rng.range(0.0, TAU),
+            energy: birth.energy,
+            genome: birth.genome,
+            generation: birth.generation,
+        };
+        self.next_creature_id += 1;
+        self.creatures.push(child);
     }
 
     fn spawn_food(&mut self) {
@@ -216,6 +271,7 @@ mod tests {
             heading,
             energy: 50.0,
             genome: Genome::starting(),
+            generation: 0,
         });
     }
 
@@ -342,5 +398,74 @@ mod tests {
             world.step(STEP);
         }
         assert_eq!(world.food.len(), world.config.max_food);
+    }
+
+    #[test]
+    fn creature_with_enough_energy_splits_in_two() {
+        let mut world = empty_world();
+        place_creature(&mut world, 500.0, 300.0, 0.0);
+        world.next_creature_id = 1;
+        world.creatures[0].energy = 200.0;
+        let cost = world.creatures[0].energy_cost_per_second(&world.config) * STEP;
+        world.step(STEP);
+
+        assert_eq!(world.creatures.len(), 2);
+        let parent = &world.creatures[0];
+        let child = &world.creatures[1];
+        let expected_energy = (200.0 - cost) / 2.0;
+        assert!((parent.energy - expected_energy).abs() < 1e-9);
+        assert!((child.energy - expected_energy).abs() < 1e-9);
+        assert_eq!(parent.generation, 0);
+        assert_eq!(child.generation, 1);
+        assert_eq!(child.id, 1);
+    }
+
+    #[test]
+    fn child_genome_is_a_slightly_mutated_copy() {
+        let mut world = empty_world();
+        place_creature(&mut world, 500.0, 300.0, 0.0);
+        world.creatures[0].energy = 200.0;
+        world.step(STEP);
+
+        let parent = world.creatures[0].genome;
+        let child = world.creatures[1].genome;
+        assert_ne!(child, parent);
+        for (child_gene, parent_gene) in [
+            (child.size, parent.size),
+            (child.speed, parent.speed),
+            (child.sense, parent.sense),
+        ] {
+            assert!((child_gene - parent_gene).abs() < 0.5);
+        }
+    }
+
+    #[test]
+    fn creature_below_the_threshold_does_not_reproduce() {
+        let mut world = empty_world();
+        place_creature(&mut world, 500.0, 300.0, 0.0);
+        world.creatures[0].energy = world.config.reproduction_energy - 1.0;
+        world.step(STEP);
+        assert_eq!(world.creatures.len(), 1);
+    }
+
+    #[test]
+    fn newest_generation_is_the_highest_among_living_creatures() {
+        let mut world = empty_world();
+        assert_eq!(world.newest_generation(), 0);
+        place_creature(&mut world, 100.0, 100.0, 0.0);
+        place_creature(&mut world, 200.0, 100.0, 0.0);
+        world.creatures[0].generation = 3;
+        world.creatures[1].generation = 7;
+        assert_eq!(world.newest_generation(), 7);
+    }
+
+    #[test]
+    fn population_reproduces_across_generations() {
+        let mut world = World::new(WorldConfig::default(), 48213);
+        for _ in 0..60 * 60 {
+            world.step(STEP);
+        }
+        assert!(!world.creatures.is_empty());
+        assert!(world.newest_generation() >= 3);
     }
 }

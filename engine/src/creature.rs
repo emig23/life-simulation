@@ -9,6 +9,7 @@ pub struct Creature {
     pub heading: f64,
     pub energy: f64,
     pub genome: Genome,
+    pub generation: u32,
 }
 
 impl Creature {
@@ -48,6 +49,7 @@ mod tests {
             heading: 0.0,
             energy: 10.0,
             genome,
+            generation: 0,
         }
     }
 
