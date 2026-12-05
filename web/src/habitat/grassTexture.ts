@@ -1,4 +1,4 @@
-import { BLADE_COLORS, FIELD_COLOR } from './colors'
+import { BLADE_COLORS, FIELD_COLOR, toCssColor } from './colors'
 
 const PIXELS_PER_WORLD_UNIT = 2
 const BLADES_PER_SQUARE_UNIT = 2600 / (1000 * 600)
@@ -13,7 +13,7 @@ export function createGrassCanvas(worldWidth: number, worldHeight: number): HTML
   if (!context) return canvas
 
   context.scale(PIXELS_PER_WORLD_UNIT, PIXELS_PER_WORLD_UNIT)
-  context.fillStyle = `#${FIELD_COLOR.toString(16).padStart(6, '0')}`
+  context.fillStyle = toCssColor(FIELD_COLOR)
   context.fillRect(0, 0, worldWidth, worldHeight)
 
   const random = seededRandom(GRASS_SEED)

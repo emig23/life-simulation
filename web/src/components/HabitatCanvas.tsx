@@ -1,8 +1,13 @@
-import { useEffect, useRef, type RefObject } from 'react'
+import { useEffect, useRef, type PointerEvent, type RefObject } from 'react'
 import { HabitatRenderer } from '../habitat/HabitatRenderer'
 
 interface HabitatCanvasProps {
   rendererRef: RefObject<HabitatRenderer | null>
+}
+
+function pointerPosition(event: PointerEvent<HTMLDivElement>) {
+  const bounds = event.currentTarget.getBoundingClientRect()
+  return { x: event.clientX - bounds.left, y: event.clientY - bounds.top }
 }
 
 /** Hosts the PixiJS canvas and hands the renderer to the parent once it is ready. */
@@ -33,7 +38,26 @@ function HabitatCanvas({ rendererRef }: HabitatCanvasProps) {
     }
   }, [rendererRef])
 
-  return <div ref={containerRef} className="habitat" aria-label="Habitat" />
+  const handlePointerDown = (event: PointerEvent<HTMLDivElement>) => {
+    const { x, y } = pointerPosition(event)
+    rendererRef.current?.selectAt(x, y)
+  }
+
+  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
+    const { x, y } = pointerPosition(event)
+    const overCreature = rendererRef.current?.isCreatureAt(x, y) ?? false
+    event.currentTarget.style.cursor = overCreature ? 'pointer' : ''
+  }
+
+  return (
+    <div
+      ref={containerRef}
+      className="habitat"
+      aria-label="Habitat. Click a creature to show its sense range."
+      onPointerDown={handlePointerDown}
+      onPointerMove={handlePointerMove}
+    />
+  )
 }
 
 export default HabitatCanvas

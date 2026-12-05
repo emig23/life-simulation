@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { BERRY_COLORS, FAST_COLOR, SLOW_COLOR, berryColor, mixColors, speedColor } from './colors'
+import {
+  BERRY_COLORS,
+  FAST_COLOR,
+  SLOW_COLOR,
+  berryColor,
+  mixColors,
+  speedColor,
+  toCssColor,
+} from './colors'
 
 describe('mixColors', () => {
   it('returns the start and end colors at 0 and 1', () => {
@@ -43,5 +51,12 @@ describe('berryColor', () => {
     }
     expect(blueCount / total).toBeGreaterThan(0.4)
     expect(blueCount / total).toBeLessThan(0.6)
+  })
+})
+
+describe('toCssColor', () => {
+  it('writes six hex digits, keeping leading zeros', () => {
+    expect(toCssColor(0xecd9b4)).toBe('#ecd9b4')
+    expect(toCssColor(0x0000ff)).toBe('#0000ff')
   })
 })

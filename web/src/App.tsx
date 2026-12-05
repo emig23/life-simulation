@@ -1,6 +1,7 @@
-import { useCallback, useRef } from 'react'
+import { useCallback, useEffect, useRef } from 'react'
 import './App.css'
 import HabitatCanvas from './components/HabitatCanvas'
+import Legend from './components/Legend'
 import TopBar from './components/TopBar'
 import type { HabitatRenderer } from './habitat/HabitatRenderer'
 import { useSimulation } from './useSimulation'
@@ -15,6 +16,20 @@ function App() {
   }, [])
   const { stats, isRunning, toggleRunning, reset } = useSimulation(DEFAULT_SEED, drawFrame)
 
+  // A new world reuses creature ids, so the old selection would point at a different creature.
+  const handleReset = useCallback(() => {
+    rendererRef.current?.clearSelection()
+    reset()
+  }, [reset])
+
+  useEffect(() => {
+    const clearSelectionOnEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') rendererRef.current?.clearSelection()
+    }
+    window.addEventListener('keydown', clearSelectionOnEscape)
+    return () => window.removeEventListener('keydown', clearSelectionOnEscape)
+  }, [])
+
   return (
     <div className="app">
       <TopBar
@@ -22,12 +37,13 @@ function App() {
         stats={stats}
         isRunning={isRunning}
         onToggleRunning={toggleRunning}
-        onReset={reset}
+        onReset={handleReset}
       />
       <main className="stage">
         <div className="habitat-frame">
           <HabitatCanvas rendererRef={rendererRef} />
         </div>
+        <Legend />
       </main>
     </div>
   )

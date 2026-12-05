@@ -7,6 +7,11 @@ const SLOWEST_SPEED_GENE = 0.5
 const FASTEST_SPEED_GENE = 2.0
 
 export const BERRY_COLORS = [0xa8bcff, 0xc9344f]
+export const SELECTION_COLOR = 0xededed
+
+export function toCssColor(color: number): string {
+  return `#${color.toString(16).padStart(6, '0')}`
+}
 
 export function mixColors(from: number, to: number, amount: number): number {
   const mixChannel = (shift: number) => {

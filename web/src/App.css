@@ -1,39 +1,36 @@
-@import '@fontsource/instrument-sans/400.css';
-@import '@fontsource/instrument-sans/500.css';
-@import '@fontsource/geist-mono/400.css';
-
-:root {
-  --surface-deep: #0f0f10;
-  --surface-page: #141415;
-  --surface-card: #19191b;
-  --surface-raised: #232325;
-  --surface-raised-hover: #2b2b2e;
-  --hairline: rgba(237, 237, 237, 0.08);
-  --text-primary: #ededed;
-  --text-primary-hover: #d4d4d6;
-  --text-secondary: #a1a1a6;
-  --text-muted: #85858b;
-  --habitat: #3a6332;
-
-  --font-interface: 'Instrument Sans', system-ui, sans-serif;
-  --font-figures: 'Geist Mono', ui-monospace, monospace;
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  color-scheme: dark;
-  background: var(--surface-page);
-  color: var(--text-primary);
-  font: 400 14px/20px var(--font-interface);
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
 }
 
-body {
-  margin: 0;
+.stage {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 24px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-button {
-  font: inherit;
+.habitat-frame {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
 }
 
-:focus-visible {
-  outline: 2px solid var(--text-primary);
-  outline-offset: 2px;
+/* Keeps the world's 5:3 shape at the largest size that fits. */
+.habitat {
+  width: min(100cqw, 100cqh * 5 / 3);
+  aspect-ratio: 5 / 3;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  background: var(--habitat);
+  overflow: hidden;
+}
+
+.habitat canvas {
+  display: block;
 }
