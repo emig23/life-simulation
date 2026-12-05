@@ -20,8 +20,9 @@ function readStats(simulation: Simulation): SimulationStats {
 }
 
 /** Owns one running Simulation: creates it, advances it every frame and reports stats. */
-export function useSimulation(seed: number) {
+export function useSimulation(seed: number, onFrame: (simulation: Simulation) => void) {
   const simulationRef = useRef<Simulation | null>(null)
+  const onFrameRef = useRef(onFrame)
   const isRunningRef = useRef(true)
   const statsOutdatedRef = useRef(true)
   const [resetCount, setResetCount] = useState(0)
@@ -31,6 +32,10 @@ export function useSimulation(seed: number) {
   useEffect(() => {
     isRunningRef.current = isRunning
   }, [isRunning])
+
+  useEffect(() => {
+    onFrameRef.current = onFrame
+  }, [onFrame])
 
   useEffect(() => {
     const simulation = new Simulation(seed)
@@ -54,6 +59,7 @@ export function useSimulation(seed: number) {
         if (isRunningRef.current) {
           simulation.advance((now - lastFrameTime) / 1000)
         }
+        onFrameRef.current(simulation)
         if (statsOutdatedRef.current || now - lastStatsTime >= STATS_REFRESH_MS) {
           setStats(readStats(simulation))
           statsOutdatedRef.current = false
