@@ -1,14 +1,39 @@
+@import '@fontsource/instrument-sans/400.css';
+@import '@fontsource/instrument-sans/500.css';
+@import '@fontsource/geist-mono/400.css';
+
 :root {
+  --surface-deep: #0f0f10;
+  --surface-page: #141415;
+  --surface-card: #19191b;
+  --surface-raised: #232325;
+  --surface-raised-hover: #2b2b2e;
+  --hairline: rgba(237, 237, 237, 0.08);
+  --text-primary: #ededed;
+  --text-primary-hover: #d4d4d6;
+  --text-secondary: #a1a1a6;
+  --text-muted: #85858b;
+  --habitat: #161b17;
+
+  --font-interface: 'Instrument Sans', system-ui, sans-serif;
+  --font-figures: 'Geist Mono', ui-monospace, monospace;
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+
   color-scheme: dark;
-  background: #141415;
-  color: #ededed;
-  font-family: system-ui, sans-serif;
+  background: var(--surface-page);
+  color: var(--text-primary);
+  font: 400 14px/20px var(--font-interface);
 }
 
 body {
   margin: 0;
 }
 
-main {
-  padding: 24px;
+button {
+  font: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--text-primary);
+  outline-offset: 2px;
 }

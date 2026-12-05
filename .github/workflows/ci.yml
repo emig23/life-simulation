@@ -53,6 +53,8 @@ jobs:
         run: npm ci
       - name: Lint
         run: npm run lint
+      - name: Test
+        run: npm test
       - name: Build engine, type check and build site
         run: npm run build
       - name: Upload site for GitHub Pages

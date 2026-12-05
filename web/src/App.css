@@ -1,0 +1,31 @@
+.app {
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.stage {
+  flex: 1;
+  min-height: 0;
+  padding: 24px 24px 16px;
+  display: flex;
+  flex-direction: column;
+}
+
+.habitat-frame {
+  flex: 1;
+  min-height: 0;
+  container-type: size;
+  display: grid;
+  place-items: center;
+}
+
+/* Keeps the world's 5:3 shape at the largest size that fits. */
+.habitat {
+  width: min(100cqw, 100cqh * 5 / 3);
+  aspect-ratio: 5 / 3;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  background: var(--habitat);
+  overflow: hidden;
+}
