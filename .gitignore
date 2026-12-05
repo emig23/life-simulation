@@ -1,0 +1,22 @@
+# Rust
+target/
+
+# wasm-pack output
+pkg/
+
+# Node
+node_modules/
+dist/
+*.local
+npm-debug.log*
+
+# Environment files
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
