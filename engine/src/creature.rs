@@ -17,12 +17,14 @@ impl Creature {
         config.base_radius * self.genome.size
     }
 
+    /// Bigger bodies take longer strides, so speed grows with the square root of size.
     pub fn speed(&self, config: &WorldConfig) -> f64 {
-        config.base_speed * self.genome.speed
+        config.base_speed * self.genome.speed * self.genome.size.sqrt()
     }
 
+    /// Bigger bodies see farther, so sense range grows with size.
     pub fn sense_radius(&self, config: &WorldConfig) -> f64 {
-        config.base_sense_radius * self.genome.sense
+        config.base_sense_radius * self.genome.sense * self.genome.size
     }
 
     /// Based on Primer's model: size³ × speed², plus sense.
@@ -54,14 +56,34 @@ mod tests {
     }
 
     #[test]
-    fn body_speed_and_sense_scale_with_genes() {
+    fn starting_creature_uses_the_base_values() {
         let config = WorldConfig::default();
-        let creature = creature_with(Genome::new(2.0, 1.5, 0.5));
-        assert_eq!(creature.radius(&config), config.base_radius * 2.0);
+        let creature = creature_with(Genome::starting());
+        assert_eq!(creature.radius(&config), config.base_radius);
+        assert_eq!(creature.speed(&config), config.base_speed);
+        assert_eq!(creature.sense_radius(&config), config.base_sense_radius);
+    }
+
+    #[test]
+    fn speed_and_sense_genes_scale_their_traits() {
+        let config = WorldConfig::default();
+        let creature = creature_with(Genome::new(1.0, 1.5, 0.5));
         assert_eq!(creature.speed(&config), config.base_speed * 1.5);
         assert_eq!(
             creature.sense_radius(&config),
             config.base_sense_radius * 0.5
+        );
+    }
+
+    #[test]
+    fn bigger_bodies_see_farther_and_take_longer_strides() {
+        let config = WorldConfig::default();
+        let creature = creature_with(Genome::new(4.0, 1.0, 1.0));
+        assert_eq!(creature.radius(&config), config.base_radius * 4.0);
+        assert_eq!(creature.speed(&config), config.base_speed * 2.0);
+        assert_eq!(
+            creature.sense_radius(&config),
+            config.base_sense_radius * 4.0
         );
     }
 

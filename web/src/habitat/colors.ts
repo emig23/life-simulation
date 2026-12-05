@@ -4,7 +4,7 @@ export const BLADE_COLORS = ['#2f5329', '#477a3d']
 export const SLOW_COLOR = 0xecd9b4
 export const FAST_COLOR = 0xd9572b
 const SLOWEST_SPEED_GENE = 0.5
-const FASTEST_SPEED_GENE = 2.0
+const FASTEST_SPEED_GENE = 3.0
 
 export const BERRY_COLORS = [0xa8bcff, 0xc9344f]
 export const SELECTION_COLOR = 0xededed

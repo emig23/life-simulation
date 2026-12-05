@@ -23,7 +23,7 @@ describe('mixColors', () => {
 describe('speedColor', () => {
   it('is sand at the slow end and ember at the fast end', () => {
     expect(speedColor(0.5)).toBe(SLOW_COLOR)
-    expect(speedColor(2.0)).toBe(FAST_COLOR)
+    expect(speedColor(3.0)).toBe(FAST_COLOR)
   })
 
   it('stays at the ends for genes outside the color range', () => {
@@ -32,7 +32,7 @@ describe('speedColor', () => {
   })
 
   it('is halfway at the middle of the range', () => {
-    expect(speedColor(1.25)).toBe(mixColors(SLOW_COLOR, FAST_COLOR, 0.5))
+    expect(speedColor(1.75)).toBe(mixColors(SLOW_COLOR, FAST_COLOR, 0.5))
   })
 })
 

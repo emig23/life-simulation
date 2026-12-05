@@ -34,7 +34,7 @@ impl Default for WorldConfig {
             initial_creatures: 40,
             initial_food: 80,
             max_food: 150,
-            food_spawn_per_second: 10.0,
+            food_spawn_per_second: 14.0,
             food_energy: 40.0,
             food_radius: 2.5,
             starting_energy: 60.0,
@@ -44,7 +44,7 @@ impl Default for WorldConfig {
             base_energy_cost: 2.0,
             trait_energy_cost: 4.0,
             wander_turn_rate: 2.0,
-            reproduction_energy: 120.0,
+            reproduction_energy: 160.0,
             mutation_strength: 0.05,
         }
     }

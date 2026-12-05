@@ -28,6 +28,8 @@ jobs:
         run: cargo clippy --all-targets -- -D warnings
       - name: Test
         run: cargo test
+      - name: Long-run balance check
+        run: cargo test --release -- --ignored
 
   web:
     name: Web (TypeScript)
