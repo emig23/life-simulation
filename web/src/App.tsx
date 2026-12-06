@@ -3,6 +3,7 @@ import './App.css'
 import ChartCard from './components/ChartCard'
 import HabitatCanvas from './components/HabitatCanvas'
 import Legend from './components/Legend'
+import PopulationChart from './components/PopulationChart'
 import TopBar from './components/TopBar'
 import type { HabitatRenderer } from './habitat/HabitatRenderer'
 import { useSimulation } from './useSimulation'
@@ -15,7 +16,7 @@ function App() {
   const drawFrame = useCallback((simulation: Simulation) => {
     rendererRef.current?.draw(simulation)
   }, [])
-  const { stats, isRunning, toggleRunning, reset } = useSimulation(DEFAULT_SEED, drawFrame)
+  const { stats, history, isRunning, toggleRunning, reset } = useSimulation(DEFAULT_SEED, drawFrame)
 
   // A new world reuses creature ids, so the old selection would point at a different creature.
   const handleReset = useCallback(() => {
@@ -48,7 +49,9 @@ function App() {
             title="Population"
             subtitle="creatures and berries over time"
             className="population-card"
-          />
+          >
+            <PopulationChart history={history} />
+          </ChartCard>
         </div>
         <aside className="side-panel" aria-label="Charts">
           <ChartCard

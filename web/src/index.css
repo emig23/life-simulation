@@ -15,6 +15,14 @@
   --text-muted: #85858b;
   --habitat: #3a6332;
 
+  --chart-grid: rgba(237, 237, 237, 0.07);
+  --chart-axis: rgba(237, 237, 237, 0.18);
+  --series-creatures: #ededed;
+  --series-berries: #85858b;
+  --series-size: #00a888;
+  --series-speed: #e76624;
+  --series-sense: #338ced;
+
   --font-interface: 'Instrument Sans', system-ui, sans-serif;
   --font-figures: 'Geist Mono', ui-monospace, monospace;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);

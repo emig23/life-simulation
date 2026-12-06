@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Simulation } from './wasm/engine'
+import { parseHistory, type HistorySeries } from './charts/history'
+import { Simulation, historyStride } from './wasm/engine'
 
 export interface SimulationStats {
   population: number
@@ -9,6 +10,7 @@ export interface SimulationStats {
 }
 
 const STATS_REFRESH_MS = 250
+const CHART_REFRESH_MS = 500
 
 function readStats(simulation: Simulation): SimulationStats {
   return {
@@ -19,7 +21,11 @@ function readStats(simulation: Simulation): SimulationStats {
   }
 }
 
-/** Owns one running Simulation: creates it, advances it every frame and reports stats. */
+function readHistory(simulation: Simulation): HistorySeries {
+  return parseHistory(simulation.historyData(), historyStride())
+}
+
+/** Owns one running Simulation: creates it, advances it every frame, reports stats and history. */
 export function useSimulation(seed: number, onFrame: (simulation: Simulation) => void) {
   const simulationRef = useRef<Simulation | null>(null)
   const onFrameRef = useRef(onFrame)
@@ -28,6 +34,7 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
   const [resetCount, setResetCount] = useState(0)
   const [isRunning, setIsRunning] = useState(true)
   const [stats, setStats] = useState<SimulationStats | null>(null)
+  const [history, setHistory] = useState<HistorySeries | null>(null)
 
   useEffect(() => {
     isRunningRef.current = isRunning
@@ -52,6 +59,7 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
     let frameId = 0
     let lastFrameTime = performance.now()
     let lastStatsTime = lastFrameTime
+    let lastChartTime = lastFrameTime
 
     const tick = (now: number) => {
       const simulation = simulationRef.current
@@ -60,11 +68,16 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
           simulation.advance((now - lastFrameTime) / 1000)
         }
         onFrameRef.current(simulation)
-        if (statsOutdatedRef.current || now - lastStatsTime >= STATS_REFRESH_MS) {
+        const outdated = statsOutdatedRef.current
+        if (outdated || now - lastStatsTime >= STATS_REFRESH_MS) {
           setStats(readStats(simulation))
-          statsOutdatedRef.current = false
           lastStatsTime = now
         }
+        if (outdated || now - lastChartTime >= CHART_REFRESH_MS) {
+          setHistory(readHistory(simulation))
+          lastChartTime = now
+        }
+        statsOutdatedRef.current = false
       }
       lastFrameTime = now
       frameId = requestAnimationFrame(tick)
@@ -77,5 +90,5 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
   const toggleRunning = useCallback(() => setIsRunning((running) => !running), [])
   const reset = useCallback(() => setResetCount((count) => count + 1), [])
 
-  return { stats, isRunning, toggleRunning, reset }
+  return { stats, history, isRunning, toggleRunning, reset }
 }
