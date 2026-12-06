@@ -132,3 +132,61 @@
 .chart-tooltip-row span {
   color: var(--text-secondary);
 }
+
+.chart-key-box {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.chart-reference {
+  stroke: var(--chart-axis);
+}
+
+.chart-hover-column {
+  fill: var(--chart-grid);
+}
+
+.histogram {
+  position: relative;
+}
+
+.histogram svg {
+  display: block;
+  overflow: visible;
+}
+
+.histogram .chart-tooltip {
+  transform: translate(12px, -100%);
+}
+
+.histogram .chart-tooltip-left {
+  transform: translate(calc(-100% - 12px), -100%);
+}
+
+.trait-spread {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.trait-spread-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.trait-spread-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  color: var(--text-secondary);
+}
+
+.trait-spread-average {
+  font-family: var(--font-figures);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-muted);
+}

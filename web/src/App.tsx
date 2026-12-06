@@ -5,6 +5,8 @@ import HabitatCanvas from './components/HabitatCanvas'
 import Legend from './components/Legend'
 import PopulationChart from './components/PopulationChart'
 import TopBar from './components/TopBar'
+import TraitSpread from './components/TraitSpread'
+import TraitsChart from './components/TraitsChart'
 import type { HabitatRenderer } from './habitat/HabitatRenderer'
 import { useSimulation } from './useSimulation'
 import type { Simulation } from './wasm/engine'
@@ -16,7 +18,11 @@ function App() {
   const drawFrame = useCallback((simulation: Simulation) => {
     rendererRef.current?.draw(simulation)
   }, [])
-  const { stats, history, isRunning, toggleRunning, reset } = useSimulation(DEFAULT_SEED, drawFrame)
+  const { stats, chartData, isRunning, toggleRunning, reset } = useSimulation(
+    DEFAULT_SEED,
+    drawFrame,
+  )
+  const history = chartData?.history ?? null
 
   // A new world reuses creature ids, so the old selection would point at a different creature.
   const handleReset = useCallback(() => {
@@ -58,8 +64,12 @@ function App() {
             title="Traits over time"
             subtitle="population average"
             className="chart-card-grow"
-          />
-          <ChartCard title="Trait spread now" subtitle="creatures per gene value" />
+          >
+            <TraitsChart history={history} />
+          </ChartCard>
+          <ChartCard title="Trait spread now" subtitle="creatures per gene value">
+            <TraitSpread spread={chartData?.spread ?? null} history={history} />
+          </ChartCard>
         </aside>
       </main>
     </div>

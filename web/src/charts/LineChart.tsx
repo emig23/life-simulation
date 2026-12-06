@@ -3,6 +3,7 @@ import { line } from 'd3-shape'
 import { useState, type KeyboardEvent, type PointerEvent } from 'react'
 import { formatElapsed } from '../format'
 import { nearestIndex, timeTicks } from './history'
+import { labelsFit } from './scales'
 import { useElementSize } from './useElementSize'
 import './charts.css'
 
@@ -27,6 +28,7 @@ interface LineChartProps {
 /** Short runs still get a readable time axis instead of one stretched sample. */
 const MIN_VISIBLE_SECONDS = 30
 const DOT_RADIUS = 4
+const END_LABEL_MIN_GAP = 14
 
 /** Lines over simulated time, with a crosshair and tooltip on hover or keyboard focus. */
 function LineChart({
@@ -57,6 +59,13 @@ function LineChart({
       .defined((index) => Number.isFinite(values[index]))
       .x((index) => x(times[index]))
       .y((index) => y(values[index]))(indices) ?? ''
+
+  // When lines end close together, their labels would overlap, so the legend values carry them.
+  const endPositions = series
+    .map((item) => item.values[lastIndex])
+    .filter(Number.isFinite)
+    .map((value) => y(value))
+  const endLabelsFit = showEndLabels && labelsFit(endPositions, END_LABEL_MIN_GAP)
 
   const hoverIndex = hoverTime === null ? -1 : nearestIndex(times, hoverTime)
   const summary = series
@@ -151,7 +160,7 @@ function LineChart({
                   r={DOT_RADIUS}
                   style={{ fill: item.color }}
                 />
-                {showEndLabels && (
+                {endLabelsFit && (
                   <text className="chart-end-label" x={x(times[lastIndex]) + 8} y={y(value) + 4}>
                     {item.formatValue(value)}
                   </text>

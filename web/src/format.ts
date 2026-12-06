@@ -17,3 +17,8 @@ const integerFormat = new Intl.NumberFormat('en-US', { maximumFractionDigits: 0 
 export function formatCount(value: number): string {
   return integerFormat.format(value)
 }
+
+/** Gene values with two decimals, or a dash when there is no value (no creatures alive). */
+export function formatGene(value: number): string {
+  return Number.isFinite(value) ? value.toFixed(2) : '-'
+}

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { parseHistory, type HistorySeries } from './charts/history'
-import { Simulation, historyStride } from './wasm/engine'
+import { SPREAD_BIN_COUNT, SPREAD_MAX, SPREAD_MIN, type GeneSpread } from './charts/spread'
+import { Gene, Simulation, historyStride } from './wasm/engine'
 
 export interface SimulationStats {
   population: number
@@ -21,11 +22,25 @@ function readStats(simulation: Simulation): SimulationStats {
   }
 }
 
-function readHistory(simulation: Simulation): HistorySeries {
-  return parseHistory(simulation.historyData(), historyStride())
+export interface ChartData {
+  history: HistorySeries
+  spread: GeneSpread
 }
 
-/** Owns one running Simulation: creates it, advances it every frame, reports stats and history. */
+function readChartData(simulation: Simulation): ChartData {
+  const histogram = (gene: Gene) =>
+    Array.from(simulation.geneHistogram(gene, SPREAD_BIN_COUNT, SPREAD_MIN, SPREAD_MAX))
+  return {
+    history: parseHistory(simulation.historyData(), historyStride()),
+    spread: {
+      size: histogram(Gene.Size),
+      speed: histogram(Gene.Speed),
+      sense: histogram(Gene.Sense),
+    },
+  }
+}
+
+/** Owns one running Simulation: creates it, advances it every frame, reports stats and charts. */
 export function useSimulation(seed: number, onFrame: (simulation: Simulation) => void) {
   const simulationRef = useRef<Simulation | null>(null)
   const onFrameRef = useRef(onFrame)
@@ -34,7 +49,7 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
   const [resetCount, setResetCount] = useState(0)
   const [isRunning, setIsRunning] = useState(true)
   const [stats, setStats] = useState<SimulationStats | null>(null)
-  const [history, setHistory] = useState<HistorySeries | null>(null)
+  const [chartData, setChartData] = useState<ChartData | null>(null)
 
   useEffect(() => {
     isRunningRef.current = isRunning
@@ -74,7 +89,7 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
           lastStatsTime = now
         }
         if (outdated || now - lastChartTime >= CHART_REFRESH_MS) {
-          setHistory(readHistory(simulation))
+          setChartData(readChartData(simulation))
           lastChartTime = now
         }
         statsOutdatedRef.current = false
@@ -90,5 +105,5 @@ export function useSimulation(seed: number, onFrame: (simulation: Simulation) =>
   const toggleRunning = useCallback(() => setIsRunning((running) => !running), [])
   const reset = useCallback(() => setResetCount((count) => count + 1), [])
 
-  return { stats, history, isRunning, toggleRunning, reset }
+  return { stats, chartData, isRunning, toggleRunning, reset }
 }
