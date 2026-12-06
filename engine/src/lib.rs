@@ -1,5 +1,6 @@
 pub mod creature;
 pub mod genome;
+pub mod history;
 pub mod rng;
 pub mod simulation;
 pub mod world;

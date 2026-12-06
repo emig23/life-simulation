@@ -1,7 +1,18 @@
+use wasm_bindgen::prelude::*;
+
 use crate::rng::Rng;
 
 pub const MIN_GENE: f64 = 0.2;
 pub const MAX_GENE: f64 = 5.0;
+
+/// Names one gene, so the browser can ask about a trait by name.
+#[wasm_bindgen]
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Gene {
+    Size,
+    Speed,
+    Sense,
+}
 
 /// A creature's inherited traits. Each gene is a multiplier, where 1.0 is the starting value.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -22,6 +33,14 @@ impl Genome {
 
     pub fn starting() -> Self {
         Self::new(1.0, 1.0, 1.0)
+    }
+
+    pub fn get(&self, gene: Gene) -> f64 {
+        match gene {
+            Gene::Size => self.size,
+            Gene::Speed => self.speed,
+            Gene::Sense => self.sense,
+        }
     }
 
     /// A copy where each gene shifts by a small random amount.
@@ -68,6 +87,14 @@ mod tests {
                 sense: 3.0
             }
         );
+    }
+
+    #[test]
+    fn get_returns_the_named_gene() {
+        let genome = Genome::new(0.5, 1.5, 2.5);
+        assert_eq!(genome.get(Gene::Size), 0.5);
+        assert_eq!(genome.get(Gene::Speed), 1.5);
+        assert_eq!(genome.get(Gene::Sense), 2.5);
     }
 
     #[test]

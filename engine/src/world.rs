@@ -1,7 +1,8 @@
 use std::f64::consts::{PI, TAU};
 
 use crate::creature::Creature;
-use crate::genome::Genome;
+use crate::genome::{Gene, Genome};
+use crate::history::{History, Sample};
 use crate::rng::Rng;
 
 /// Every tunable number in the simulation. Phase 3 sliders will change these.
@@ -70,6 +71,7 @@ pub struct World {
     pub creatures: Vec<Creature>,
     pub food: Vec<Food>,
     pub time: f64,
+    pub history: History,
     rng: Rng,
     next_creature_id: u64,
     food_spawn_progress: f64,
@@ -82,6 +84,7 @@ impl World {
             creatures: Vec::new(),
             food: Vec::new(),
             time: 0.0,
+            history: History::default(),
             rng: Rng::new(seed),
             next_creature_id: 0,
             food_spawn_progress: 0.0,
@@ -92,6 +95,7 @@ impl World {
         for _ in 0..world.config.initial_food {
             world.spawn_food();
         }
+        world.history.record(world.sample());
         world
     }
 
@@ -125,6 +129,9 @@ impl World {
             self.add_child(birth);
         }
         self.time += dt;
+        if self.history.is_due(self.time) {
+            self.history.record(self.sample());
+        }
     }
 
     /// The highest generation among living creatures. Starting creatures are generation 0.
@@ -134,6 +141,43 @@ impl World {
             .map(|creature| creature.generation)
             .max()
             .unwrap_or(0)
+    }
+
+    /// Average of one gene across living creatures, or NaN when none are alive.
+    pub fn average_gene(&self, gene: Gene) -> f64 {
+        let total: f64 = self
+            .creatures
+            .iter()
+            .map(|creature| creature.genome.get(gene))
+            .sum();
+        total / self.creatures.len() as f64
+    }
+
+    /// Counts creatures per bin of one gene between `min` and `max`.
+    /// Values outside the range go into the first or last bin.
+    pub fn gene_histogram(&self, gene: Gene, bin_count: usize, min: f64, max: f64) -> Vec<u32> {
+        let mut bins = vec![0; bin_count];
+        if bin_count == 0 || max <= min {
+            return bins;
+        }
+        let bin_width = (max - min) / bin_count as f64;
+        for creature in &self.creatures {
+            let position = (creature.genome.get(gene) - min) / bin_width;
+            let index = (position.floor().max(0.0) as usize).min(bin_count - 1);
+            bins[index] += 1;
+        }
+        bins
+    }
+
+    fn sample(&self) -> Sample {
+        Sample {
+            time: self.time,
+            population: self.creatures.len() as f64,
+            food: self.food.len() as f64,
+            average_size: self.average_gene(Gene::Size),
+            average_speed: self.average_gene(Gene::Speed),
+            average_sense: self.average_gene(Gene::Sense),
+        }
     }
 
     fn spawn_creature(&mut self, genome: Genome) {
@@ -467,5 +511,74 @@ mod tests {
         }
         assert!(!world.creatures.is_empty());
         assert!(world.newest_generation() >= 3);
+    }
+
+    #[test]
+    fn history_starts_with_the_starting_world() {
+        let world = World::new(WorldConfig::default(), 1);
+        let first = world.history.samples()[0];
+        assert_eq!(first.time, 0.0);
+        assert_eq!(first.population, world.config.initial_creatures as f64);
+        assert_eq!(first.food, world.config.initial_food as f64);
+        assert_eq!(first.average_size, 1.0);
+        assert_eq!(first.average_speed, 1.0);
+        assert_eq!(first.average_sense, 1.0);
+    }
+
+    #[test]
+    fn history_takes_one_sample_per_simulated_second() {
+        let mut world = World::new(WorldConfig::default(), 1);
+        for _ in 0..10 * 60 {
+            world.step(STEP);
+        }
+        let samples = world.history.samples();
+        assert_eq!(samples.len(), 11);
+        for (second, sample) in samples.iter().enumerate() {
+            assert!((sample.time - second as f64).abs() < STEP);
+        }
+    }
+
+    #[test]
+    fn average_gene_is_nan_with_no_creatures() {
+        assert!(empty_world().average_gene(Gene::Size).is_nan());
+    }
+
+    #[test]
+    fn average_gene_averages_living_creatures() {
+        let mut world = empty_world();
+        place_creature(&mut world, 100.0, 100.0, 0.0);
+        place_creature(&mut world, 200.0, 100.0, 0.0);
+        world.creatures[0].genome = Genome::new(1.0, 2.0, 1.0);
+        world.creatures[1].genome = Genome::new(1.0, 1.0, 1.0);
+        assert_eq!(world.average_gene(Gene::Speed), 1.5);
+    }
+
+    #[test]
+    fn gene_histogram_counts_each_creature_once() {
+        let mut world = empty_world();
+        for speed in [0.25, 0.75, 0.8, 1.9, 9.0] {
+            place_creature(&mut world, 100.0, 100.0, 0.0);
+            world.creatures.last_mut().unwrap().genome = Genome::new(1.0, speed, 1.0);
+        }
+        // Bins: [0, 0.5) [0.5, 1) [1, 1.5) [1.5, 2]. The 5.0 (clamped from 9.0) goes in the last bin.
+        assert_eq!(
+            world.gene_histogram(Gene::Speed, 4, 0.0, 2.0),
+            vec![1, 2, 0, 2]
+        );
+    }
+
+    #[test]
+    fn gene_histogram_puts_low_values_in_the_first_bin() {
+        let mut world = empty_world();
+        place_creature(&mut world, 100.0, 100.0, 0.0);
+        world.creatures[0].genome = Genome::new(0.3, 1.0, 1.0);
+        assert_eq!(world.gene_histogram(Gene::Size, 3, 1.0, 4.0), vec![1, 0, 0]);
+    }
+
+    #[test]
+    fn gene_histogram_with_no_bins_or_bad_range_is_empty() {
+        let world = World::new(WorldConfig::default(), 1);
+        assert!(world.gene_histogram(Gene::Size, 0, 0.0, 2.0).is_empty());
+        assert_eq!(world.gene_histogram(Gene::Size, 2, 2.0, 2.0), vec![0, 0]);
     }
 }

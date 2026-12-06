@@ -1,5 +1,7 @@
 use wasm_bindgen::prelude::*;
 
+use crate::genome::Gene;
+use crate::history::HISTORY_STRIDE;
 use crate::world::{World, WorldConfig};
 
 /// The world always advances in steps of this size, however fast the screen draws.
@@ -15,6 +17,11 @@ pub const CREATURE_STRIDE: usize = 8;
 #[wasm_bindgen(js_name = creatureStride)]
 pub fn creature_stride() -> usize {
     CREATURE_STRIDE
+}
+
+#[wasm_bindgen(js_name = historyStride)]
+pub fn history_stride() -> usize {
+    HISTORY_STRIDE
 }
 
 /// The browser's handle to a running world.
@@ -81,6 +88,30 @@ impl Simulation {
             data.push(food.y);
         }
         data
+    }
+
+    /// The recorded history, oldest first. See `HISTORY_STRIDE` for the layout.
+    #[wasm_bindgen(js_name = historyData)]
+    pub fn history_data(&self) -> Vec<f64> {
+        let samples = self.world.history.samples();
+        let mut data = Vec::with_capacity(samples.len() * HISTORY_STRIDE);
+        for sample in samples {
+            data.extend_from_slice(&[
+                sample.time,
+                sample.population,
+                sample.food,
+                sample.average_size,
+                sample.average_speed,
+                sample.average_sense,
+            ]);
+        }
+        data
+    }
+
+    /// How many living creatures fall into each of `bin_count` equal bins between `min` and `max`.
+    #[wasm_bindgen(js_name = geneHistogram)]
+    pub fn gene_histogram(&self, gene: Gene, bin_count: usize, min: f64, max: f64) -> Vec<u32> {
+        self.world.gene_histogram(gene, bin_count, min, max)
     }
 
     #[wasm_bindgen(getter)]
@@ -213,5 +244,36 @@ mod tests {
         }
         assert_eq!(first.creature_data(), second.creature_data());
         assert_eq!(first.food_data(), second.food_data());
+    }
+
+    #[test]
+    fn history_data_has_one_row_per_sample_in_the_documented_order() {
+        let mut simulation = Simulation::new(48213);
+        simulation.advance(2.5);
+        let data = simulation.history_data();
+        let samples = simulation.world.history.samples();
+        assert_eq!(samples.len(), 3);
+        assert_eq!(data.len(), samples.len() * HISTORY_STRIDE);
+
+        let last = samples[2];
+        assert_eq!(
+            &data[2 * HISTORY_STRIDE..],
+            &[
+                last.time,
+                last.population,
+                last.food,
+                last.average_size,
+                last.average_speed,
+                last.average_sense,
+            ]
+        );
+    }
+
+    #[test]
+    fn gene_histogram_counts_every_creature() {
+        let simulation = Simulation::new(48213);
+        let bins = simulation.gene_histogram(Gene::Speed, 20, 0.0, 4.0);
+        assert_eq!(bins.len(), 20);
+        assert_eq!(bins.iter().sum::<u32>(), simulation.population());
     }
 }
