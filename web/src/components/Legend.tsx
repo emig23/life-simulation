@@ -22,7 +22,7 @@ function Legend() {
       <LegendItem name="Speed" note="slow to fast">
         <span className="legend-speed-scale" style={{ background: speedScale }} />
       </LegendItem>
-      <LegendItem name="Sense" note="click a creature to see its range">
+      <LegendItem name="Sense" note="click a creature">
         <svg width="16" height="16" aria-hidden="true">
           <circle
             cx="8"

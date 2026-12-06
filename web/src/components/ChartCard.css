@@ -1,0 +1,37 @@
+.chart-card {
+  min-height: 0;
+  padding: 16px 20px;
+  display: flex;
+  flex-direction: column;
+  border-radius: 16px;
+  border: 1px solid var(--hairline);
+  background: var(--surface-card);
+}
+
+.chart-card-grow {
+  flex: 1;
+}
+
+.chart-card-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.chart-card-title {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.chart-card-subtitle {
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.chart-card-body {
+  flex: 1;
+  min-height: 0;
+  margin-top: 8px;
+}

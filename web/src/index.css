@@ -25,6 +25,12 @@
   font: 400 14px/20px var(--font-interface);
 }
 
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
 body {
   margin: 0;
 }

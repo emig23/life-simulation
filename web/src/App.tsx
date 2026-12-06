@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef } from 'react'
 import './App.css'
+import ChartCard from './components/ChartCard'
 import HabitatCanvas from './components/HabitatCanvas'
 import Legend from './components/Legend'
 import TopBar from './components/TopBar'
@@ -40,10 +41,23 @@ function App() {
         onReset={handleReset}
       />
       <main className="stage">
-        <div className="habitat-frame">
+        <div className="stage-main">
           <HabitatCanvas rendererRef={rendererRef} />
+          <Legend />
+          <ChartCard
+            title="Population"
+            subtitle="creatures and berries over time"
+            className="population-card"
+          />
         </div>
-        <Legend />
+        <aside className="side-panel" aria-label="Charts">
+          <ChartCard
+            title="Traits over time"
+            subtitle="population average"
+            className="chart-card-grow"
+          />
+          <ChartCard title="Trait spread now" subtitle="creatures per gene value" />
+        </aside>
       </main>
     </div>
   )
